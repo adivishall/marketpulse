@@ -20,7 +20,7 @@ logic) is built separately and connects through the API contract in
 
 | Area | Screens and behaviour |
 |---|---|
-| Market data | Overview table, company detail chart, sector analysis, historical trends, system status |
+| Market data | Ticker tape, market breadth and top movers, market-watch table with change vs open, company detail chart, sector analysis, historical trends, system status |
 | My Portfolio → Individual Trade Performance | Every purchase as its own trade, with remaining shares, current value, realized/unrealized P/L, return %, status (Open / Partially sold / Closed), summary cards, filters, date range, sorting, and an expandable detail with the FIFO sale allocations |
 | Buy / sell | Order ticket → live estimate with FIFO preview and validation → review & confirm → success/failure result |
 | Smart Alerts | Price above/below, % move, new day high/low; live preview; edit, pause, resume, re-activate, delete; trigger history |
@@ -28,7 +28,7 @@ logic) is built separately and connects through the API contract in
 | Trading Arena | Competition discovery, join or join by invitation code, admin-only creation, separate competition portfolio, leaderboard with podium and your rank |
 
 **Technology:** TypeScript (strict) · Vite 5 · Chart.js 4 · no UI framework · Vitest · ESLint.
-Plain CSS with design tokens. No images or web fonts are needed.
+Plain CSS with design tokens; Plus Jakarta Sans is bundled from npm (`@fontsource-variable/plus-jakarta-sans`). No images or CDN assets.
 
 ## Prerequisites
 

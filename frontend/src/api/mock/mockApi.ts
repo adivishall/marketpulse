@@ -235,7 +235,15 @@ export class MockApi implements MarketPulseApi {
     buySell(demoClub, "HDFCBANK", "BUY", 30, day(1)); buySell(demoClub, "HDFCBANK", "BUY", 20, day(0.5));
     comp("Diwali Dalal Street Sprint", "A one-week sprint starting soon. Join before the bell.", 50000, now + 2 * 86400000, now + 9 * 86400000, 100);
     // restore today's quotes (trades above moved them to historical prices)
-    for (const c of COMPANIES) { this.writeQuote(c.company_id, DEMO_COMPANIES[c.company_id - 1][3], now - 3 * 60000); this.s.quotes[c.company_id].prev_close = this.history[c.company_id][0].close_price ?? DEMO_COMPANIES[c.company_id - 1][3]; }
+    for (const c of COMPANIES) {
+      this.writeQuote(c.company_id, DEMO_COMPANIES[c.company_id - 1][3], now - 3 * 60000);
+      const q = this.s.quotes[c.company_id];
+      q.prev_close = this.history[c.company_id][0].close_price ?? q.current_price;
+      // a session open slightly away from the current price, so "change vs open" isn't flat in the demo
+      q.open_price = round2(q.current_price * (1 + gauss(this.rnd, 0.009)));
+      q.day_high = round2(Math.max(q.open_price, q.current_price) * (1 + Math.abs(gauss(this.rnd, 0.003))));
+      q.day_low = round2(Math.min(q.open_price, q.current_price) * (1 - Math.abs(gauss(this.rnd, 0.003))));
+    }
 
     // alerts for demo, plus one real crossing so the notification centre isn't empty
     this.s.currentUserId = ids.demo;

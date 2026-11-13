@@ -3,89 +3,108 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>MarketPulse – NSE Stock Analysis</title>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<aside id="side" aria-label="Main navigation">
-  <div class="brand"><span class="logo" aria-hidden="true">▲</span><b>MarketPulse</b></div>
-  <nav>
-    <div class="navsep"><span>Markets</span></div>
-    <a href="#overview" data-v="overview"><i aria-hidden="true">▦</i><span>Overview</span></a>
-    <a href="#companies" data-v="companies"><i aria-hidden="true">◧</i><span>Companies</span></a>
-    <a href="#sectors" data-v="sectors"><i aria-hidden="true">◔</i><span>Sector Analysis</span></a>
-    <a href="#trends" data-v="trends"><i aria-hidden="true">∿</i><span>Historical Trends</span></a>
-    <div class="navsep"><span>Trade &amp; compete</span></div>
-    <a href="#portfolio" data-v="portfolio"><i aria-hidden="true">◫</i><span>My Portfolio</span></a>
-    <a href="#alerts" data-v="alerts"><i aria-hidden="true">⚑</i><span>Smart Alerts</span></a>
-    <a href="#arena" data-v="arena"><i aria-hidden="true">♛</i><span>Trading Arena</span></a>
-    <div class="navsep"><span>System</span></div>
-    <a href="#status" data-v="status"><i aria-hidden="true">⚙</i><span>Data &amp; System Status</span></a>
-  </nav>
-  <button id="collapse" class="ghost" aria-label="Collapse sidebar">«</button>
-</aside>
-<div id="main">
-  <header class="topbar">
-    <button id="burger" class="ghost" aria-label="Open menu">☰</button>
-    <div class="ttl"><div class="crumb">MarketPulse / <span id="crumb">Overview</span></div><h1 id="title">Overview</h1></div>
-    <input id="search" type="search" placeholder="Search company or ticker" aria-label="Search companies">
-    <div class="meta">
-      <button id="modepill" class="pill dev" hidden>DEMO MODE</button>
-      <span id="conn" class="pill">Checking API…</span>
-      <small class="upd">Quotes updated <b id="upd">—</b></small>
-      <button id="refresh" class="ghost">↻ Refresh</button>
-      <div id="bellwrap" hidden>
-        <button id="bell" class="ghost iconbtn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifpanel">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
-          <span id="bellcount" class="badge" hidden>0</span>
-        </button>
-        <div id="notifpanel" class="popover" role="region" aria-label="Notifications" hidden></div>
+<div class="app">
+  <!-- icon rail (becomes a bottom bar on phones) -->
+  <aside class="rail" aria-label="Main navigation">
+    <a class="rail-logo" href="#overview" aria-label="MarketPulse home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2.5-6 4 11 2.5-5H21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <nav class="rail-nav">
+      <a href="#overview" data-v="overview" title="Market overview" aria-label="Market overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></a>
+      <a href="#companies" data-v="companies" title="Companies" aria-label="Companies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg></a>
+      <a href="#sectors" data-v="sectors" title="Sector analysis" aria-label="Sector analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/></svg></a>
+      <a href="#trends" data-v="trends" title="Historical trends" aria-label="Historical trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg></a>
+      <span class="rail-sep" aria-hidden="true"></span>
+      <a href="#portfolio" data-v="portfolio" title="My Portfolio" aria-label="My Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></a>
+      <a href="#alerts" data-v="alerts" title="Smart Alerts" aria-label="Smart Alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 8 3 8H3s3-2 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></a>
+      <a href="#arena" data-v="arena" title="Trading Arena" aria-label="Trading Arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></a>
+      <span class="rail-sep" aria-hidden="true"></span>
+      <a href="#status" data-v="status" title="Data & system status" aria-label="Data and system status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>MarketPulse</b></a>
+      <nav class="sections" aria-label="Sections">
+        <a href="#overview" data-section="markets">Markets</a>
+        <a href="#portfolio" data-section="portfolio">Portfolio</a>
+        <a href="#alerts" data-section="alerts">Alerts</a>
+        <a href="#arena" data-section="arena">Arena</a>
+      </nav>
+      <div class="topactions">
+        <label class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="Search stocks" aria-label="Search companies"></label>
+        <div id="bellwrap" hidden>
+          <button id="bell" class="iconbtn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifpanel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 8 3 8H3s3-2 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+            <span id="bellcount" class="badge" hidden>0</span>
+          </button>
+          <div id="notifpanel" class="popover" role="region" aria-label="Notifications" hidden></div>
+        </div>
+        <div id="userbox"></div>
       </div>
-      <div id="userbox"></div>
+    </header>
+
+    <div class="pagehead">
+      <div class="ttl"><div class="crumb">MarketPulse / <span id="crumb">Overview</span></div><h1 id="title">Overview</h1></div>
+      <div class="meta">
+        <button id="modepill" class="pill dev" hidden>DEMO MODE</button>
+        <span id="conn" class="pill">Checking API…</span>
+        <small class="upd">Quotes updated <b id="upd">—</b></small>
+        <button id="refresh" class="pillbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
+      </div>
     </div>
-  </header>
-  <div id="banner" role="alert" hidden></div>
+    <div id="tape" class="tape" aria-label="Latest prices"></div>
+    <div id="banner" role="alert" hidden></div>
 
-  <section id="v-overview" class="view">
-    <div class="kpis" id="kpis"></div>
-    <div class="card"><div class="bar"><h2>Market overview</h2>
-      <select id="secFilter" aria-label="Filter by sector"><option value="">All sectors</option></select></div>
-      <div class="scroll"><table id="tbl" class="tbl"><thead><tr>
-        <th data-k="company_name" scope="col">Company</th><th data-k="ticker" scope="col">Ticker</th><th data-k="sector_name" scope="col">Sector</th><th scope="col">Exchange</th>
-        <th data-k="current_price" class="r" scope="col">Price (₹)</th><th class="r" scope="col">Day high (₹)</th><th class="r" scope="col">Day low (₹)</th>
-        <th data-k="volume" class="r" scope="col">Volume</th><th scope="col">Last updated</th></tr></thead><tbody></tbody></table></div>
-      <div class="pager"><button id="prev" class="ghost">Prev</button><span id="pinfo"></span><button id="next" class="ghost">Next</button></div>
-    </div>
-  </section>
+    <main id="main">
+      <section id="v-overview" class="view">
+        <div class="kpis" id="kpis"></div>
+        <div class="card"><div class="bar"><h2>Market watch</h2>
+          <select id="secFilter" aria-label="Filter by sector"><option value="">All sectors</option></select></div>
+          <div class="scroll"><table id="tbl" class="tbl"><thead><tr>
+            <th data-k="company_name" scope="col">Company</th><th data-k="ticker" scope="col">Ticker</th><th data-k="sector_name" scope="col">Sector</th>
+            <th data-k="current_price" class="r" scope="col">Price (₹)</th><th data-k="change_pct" class="r" scope="col">Change vs open</th><th class="r" scope="col">Day high (₹)</th><th class="r" scope="col">Day low (₹)</th>
+            <th data-k="volume" class="r" scope="col">Volume</th><th scope="col">Updated</th></tr></thead><tbody></tbody></table></div>
+          <div class="pager"><button id="prev" class="pillbtn">Prev</button><span id="pinfo"></span><button id="next" class="pillbtn">Next</button></div>
+        </div>
+      </section>
 
-  <section id="v-companies" class="view" hidden>
-    <div class="card"><div class="bar"><h2 id="dName">Select a company</h2><select id="dSel" aria-label="Company"></select></div>
-      <div class="grid" id="dGrid"></div></div>
-    <div class="card"><h2>Closing price (last 90 records)</h2><div class="cv"><canvas id="cDetail" role="img" aria-label="Closing price chart"></canvas></div><p class="note" id="dNote"></p></div>
-  </section>
+      <section id="v-companies" class="view" hidden>
+        <div class="card"><div class="bar"><h2 id="dName">Select a company</h2><select id="dSel" aria-label="Company"></select></div>
+          <div class="grid" id="dGrid"></div></div>
+        <div class="card"><h2>Closing price (last 90 records)</h2><div class="cv"><canvas id="cDetail" role="img" aria-label="Closing price chart"></canvas></div><p class="note" id="dNote"></p></div>
+      </section>
 
-  <section id="v-sectors" class="view" hidden>
-    <div class="cards" id="secCards"></div>
-    <div class="two"><div class="card"><h2>Companies per sector</h2><div class="cv"><canvas id="cSec" role="img" aria-label="Companies per sector"></canvas></div></div>
-      <div class="card"><h2>Average stored price by sector</h2><div class="cv"><canvas id="cSecAvg" role="img" aria-label="Average stored price by sector"></canvas></div>
-        <p class="note">Calculated from stored quotes. This is not sector performance or market capitalisation.</p></div></div>
-  </section>
+      <section id="v-sectors" class="view" hidden>
+        <div class="cards" id="secCards"></div>
+        <div class="two"><div class="card"><h2>Companies per sector</h2><div class="cv"><canvas id="cSec" role="img" aria-label="Companies per sector"></canvas></div></div>
+          <div class="card"><h2>Average stored price by sector</h2><div class="cv"><canvas id="cSecAvg" role="img" aria-label="Average stored price by sector"></canvas></div>
+            <p class="note">Calculated from stored quotes. This is not sector performance or market capitalisation.</p></div></div>
+      </section>
 
-  <section id="v-trends" class="view" hidden>
-    <div class="card"><div class="bar"><h2 id="tName">Historical prices</h2><div class="ctl">
-      <select id="tSel" aria-label="Company"></select>
-      <select id="tLim" aria-label="Records"><option>30</option><option>90</option><option selected>180</option><option>365</option><option>1000</option></select>
-      <label class="check"><input type="checkbox" id="tOhlc"> Open/High/Low</label></div></div>
-      <div class="cv tall"><canvas id="cTrend" role="img" aria-label="Historical price chart"></canvas></div><p class="note" id="tNote"></p></div>
-  </section>
+      <section id="v-trends" class="view" hidden>
+        <div class="card"><div class="bar"><h2 id="tName">Historical prices</h2><div class="ctl">
+          <select id="tSel" aria-label="Company"></select>
+          <select id="tLim" aria-label="Records"><option>30</option><option>90</option><option selected>180</option><option>365</option><option>1000</option></select>
+          <label class="check"><input type="checkbox" id="tOhlc"> Open/High/Low</label></div></div>
+          <div class="cv tall"><canvas id="cTrend" role="img" aria-label="Historical price chart"></canvas></div><p class="note" id="tNote"></p></div>
+      </section>
 
-  <section id="v-portfolio" class="view" hidden><div id="pfRoot"></div></section>
-  <section id="v-alerts" class="view" hidden><div id="alertsRoot"></div></section>
-  <section id="v-arena" class="view" hidden><div id="arenaRoot"></div></section>
+      <section id="v-portfolio" class="view" hidden><div id="pfRoot"></div></section>
+      <section id="v-alerts" class="view" hidden><div id="alertsRoot"></div></section>
+      <section id="v-arena" class="view" hidden><div id="arenaRoot"></div></section>
 
-  <section id="v-status" class="view" hidden><div class="card"><h2>System status</h2><dl id="stat"></dl>
-    <p class="note">API connectivity only shows the backend is reachable. Market data is as fresh as the last price update stored by the backend.</p></div></section>
+      <section id="v-status" class="view" hidden><div class="card"><h2>System status</h2><dl id="stat"></dl>
+        <p class="note">API connectivity only shows the backend is reachable. Market data is as fresh as the last price update stored by the backend.</p></div></section>
+    </main>
+  </div>
 </div>
 <script type="module" src="/src/main.ts"></script>
 </body>

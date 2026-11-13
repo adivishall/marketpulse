@@ -9,7 +9,7 @@ export function renderUserBox() {
   if (!session.user) { mount(box, h("button", { class: "btn", onclick: () => openLogin() }, "Sign in")); return; }
   const u = session.user;
   mount(box, h("div", { class: "who" }, h("span", { class: "avatar", "aria-hidden": "true" }, u.username[0].toUpperCase()),
-    h("span", { class: "whoname" }, h("b", {}, u.username), u.roles.length ? h("small", {}, u.roles.join(", ")) : null)),
+    h("span", { class: "whoname" }, h("b", {}, u.username), h("small", {}, u.roles.includes("admin") ? "Admin · Trader" : u.roles.length ? u.roles.join(", ") : "Trader"))),
     h("button", { class: "ghost", onclick: () => void session.logout() }, "Sign out"));
 }
 

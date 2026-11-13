@@ -1,7 +1,7 @@
+import "@fontsource-variable/plus-jakarta-sans";
 import "./styles/base.css";
 import "./styles/features.css";
 import { api } from "./api";
-import { $ } from "./lib/dom";
 import { handleHash, route } from "./router";
 import { session } from "./state/session";
 import { initOverview, loadMarket } from "./pages/overview";
@@ -24,9 +24,6 @@ initDemoPanel(() => { void loadMarket(); void pollNotifications(); if (PRIVATE_V
 
 session.onChange(() => { renderUserBox(); if (PRIVATE_VIEWS.has(route.view)) handleHash(); });
 window.addEventListener("hashchange", handleHash);
-document.querySelectorAll<HTMLAnchorElement>("nav a[data-v]").forEach(a => a.addEventListener("click", () => document.body.classList.remove("open")));
-$("#collapse").addEventListener("click", () => document.body.classList.toggle("col"));
-$("#burger").addEventListener("click", () => document.body.classList.toggle("open"));
 document.documentElement.dataset.apiMode = api.mode;
 
 (async () => {

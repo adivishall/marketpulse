@@ -3,13 +3,17 @@
 import { api } from "../api";
 import { config } from "../config";
 import { $, h, mount } from "../lib/dom";
-import { dateTime, inr, num } from "../lib/format";
+import { dateTime, inr, num, pct, timeOnly, tone } from "../lib/format";
 import { market } from "../state/market";
 import { go, register, route } from "../router";
 import * as Charts from "../components/charts";
 import type { Quote } from "../types/models";
 
-type Row = Partial<Quote> & { company_id: number; company_name: string; ticker: string; hasQuote: boolean };
+type Row = Partial<Quote> & { company_id: number; company_name: string; ticker: string; hasQuote: boolean; change_pct: number | null };
+
+/** % change of the latest price versus the session open (null when either is missing). */
+export const changeVsOpen = (q?: Partial<Quote>): number | null =>
+  q && q.current_price != null && q.open_price ? Math.round(((q.current_price - q.open_price) / q.open_price) * 10000) / 100 : null;
 const st = { sort: { k: "company_name" as keyof Row, d: 1 }, page: 1, per: 10, q: "", sector: "", sel: null as string | null };
 
 export async function loadMarket() {
@@ -27,7 +31,7 @@ export async function loadMarket() {
   banner.hidden = !market.errors.length;
   banner.textContent = market.errors.length ? `Could not load market data: ${[...new Set(market.errors)].join(" ")} (API base URL: ${config.apiBaseUrl})` : "";
   $("#upd").textContent = dateTime(latestQuoteTime());
-  fillSelects(); renderKpis(); renderTable(); renderStatus();
+  fillSelects(); renderKpis(); renderTape(); renderTable(); renderStatus();
   if (route.view === "sectors") renderSectors();
   if (route.view === "companies") void renderDetail();
   refresh.disabled = false;
@@ -39,7 +43,7 @@ function rows(): Row[] {
   const base = market.companies.length ? market.companies : market.quotes;
   return base.map(c => {
     const q = market.quoteOf(c.company_id);
-    return { ...q, ...c, sector_name: c.sector_name ?? q?.sector_name ?? null, hasQuote: !!q };
+    return { ...q, ...c, sector_name: c.sector_name ?? q?.sector_name ?? null, hasQuote: !!q, change_pct: changeVsOpen(q) };
   });
 }
 
@@ -54,10 +58,39 @@ function fillSelects() {
   fill("#dSel", co(), st.sel); fill("#tSel", co(), st.sel);
 }
 
+const changeChip = (c: number | null) => h("span", { class: "chg " + tone(c) }, c == null ? "—" : (c > 0 ? "▲ " : c < 0 ? "▼ " : "") + pct(c).replace(/^[+−]/, ""));
+
+function movers() {
+  const withChange = market.quotes.map(q => ({ q, c: changeVsOpen(q) })).filter((x): x is { q: Quote; c: number } => x.c != null);
+  const sorted = [...withChange].sort((a, b) => b.c - a.c);
+  return { up: withChange.filter(x => x.c > 0).length, down: withChange.filter(x => x.c < 0).length, flat: withChange.filter(x => x.c === 0).length,
+    best: sorted[0], worst: sorted[sorted.length - 1], volume: market.quotes.reduce((s, q) => s + (q.volume ?? 0), 0) };
+}
+
 function renderKpis() {
-  mount($("#kpis"), ([["▦", "Total companies", num(market.companies.length)], ["◧", "Companies with quotes", num(market.quotes.length)],
-    ["◔", "Sectors", num(market.sectors.length)], ["∿", "Historical records", market.historyCount == null ? "Unavailable" : num(market.historyCount)]] as const)
-    .map(([i, l, v]) => h("div", { class: "kpi" }, h("i", { "aria-hidden": "true" }, i), h("span", {}, l), h("b", {}, v))));
+  const m = movers(), total = m.up + m.down + m.flat || 1;
+  const mover = (label: string, x: { q: Quote; c: number } | undefined) => h("button", { class: "kpi mover", onclick: () => x && openCompany(x.q.company_id), disabled: !x },
+    h("span", {}, label), x ? [h("b", {}, x.q.ticker), h("div", { class: "kpirow" }, h("strong", {}, inr(x.q.current_price)), changeChip(x.c)), h("small", {}, x.q.company_name)] : h("b", {}, "—"));
+  mount($("#kpis"),
+    h("div", { class: "kpi hero" }, h("span", {}, "Companies tracked"), h("b", { class: "big" }, num(market.companies.length)),
+      h("small", {}, `${num(market.sectors.length)} sectors · ${num(market.quotes.length)} with live quotes`)),
+    h("div", { class: "kpi" }, h("span", {}, "Market breadth (vs open)"),
+      h("b", {}, h("span", { class: "up" }, `${m.up} ▲`), h("span", { class: "sep" }, " / "), h("span", { class: "dn" }, `${m.down} ▼`)),
+      h("div", { class: "breadth", role: "img", "aria-label": `${m.up} advancing, ${m.down} declining` },
+        h("i", { class: "up", style: `width:${(m.up / total) * 100}%` }), h("i", { class: "flat", style: `width:${(m.flat / total) * 100}%` }), h("i", { class: "dn", style: `width:${(m.down / total) * 100}%` })),
+      h("small", {}, `Volume ${num(m.volume)}`)),
+    mover("Top gainer", m.best && m.best.c > 0 ? m.best : undefined),
+    mover("Top loser", m.worst && m.worst.c < 0 ? m.worst : undefined));
+}
+
+/** Scrolling strip of latest prices (duplicated once so the loop is seamless). */
+function renderTape() {
+  const tape = $("#tape");
+  if (!market.quotes.length) { tape.hidden = true; return; }
+  tape.hidden = false;
+  const items = () => market.quotes.map(q => h("button", { class: "tick", onclick: () => openCompany(q.company_id), tabindex: -1 },
+    h("b", {}, q.ticker), h("span", {}, inr(q.current_price)), changeChip(changeVsOpen(q))));
+  mount(tape, h("div", { class: "tapetrack" }, h("div", { class: "tapeset" }, items()), h("div", { class: "tapeset", "aria-hidden": "true" }, items())));
 }
 
 function renderTable() {
@@ -70,9 +103,9 @@ function renderTable() {
   const tb = $("#tbl tbody");
   if (!r.length) { mount(tb, h("tr", {}, h("td", { class: "empty", colspan: 9 }, market.errors.length ? "Data could not be loaded." : "No companies match your search."))); }
   else mount(tb, r.slice((st.page - 1) * st.per, st.page * st.per).map(x => h("tr", { tabindex: 0, onclick: () => openCompany(x.company_id), onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === "Enter") openCompany(x.company_id); } },
-    h("td", {}, x.company_name), h("td", { class: "tk" }, x.ticker), h("td", {}, x.sector_name ?? "—"), h("td", {}, x.exchange ?? "—"),
-    h("td", { class: "r" }, inr(x.current_price)), h("td", { class: "r" }, inr(x.day_high)), h("td", { class: "r" }, inr(x.day_low)),
-    h("td", { class: "r" }, num(x.volume)), h("td", {}, dateTime(x.last_updated)))));
+    h("td", {}, h("b", {}, x.company_name)), h("td", { class: "tk" }, x.ticker), h("td", {}, h("span", { class: "sector" }, x.sector_name ?? "—")),
+    h("td", { class: "r price" }, inr(x.current_price)), h("td", { class: "r" }, changeChip(x.change_pct)), h("td", { class: "r" }, inr(x.day_high)), h("td", { class: "r" }, inr(x.day_low)),
+    h("td", { class: "r" }, num(x.volume)), h("td", { class: "sub", title: dateTime(x.last_updated) }, timeOnly(x.last_updated) || "—"))));
   $("#pinfo").textContent = `Page ${st.page} of ${pages} · ${r.length} companies`;
   $<HTMLButtonElement>("#prev").disabled = st.page <= 1; $<HTMLButtonElement>("#next").disabled = st.page >= pages;
 }
@@ -111,7 +144,7 @@ function renderSectors() {
   if (!market.sectors.length) { mount(box, h("p", { class: "empty" }, "No sector data.")); return; }
   mount(box, market.sectors.map(s => h("button", { class: "sc", onclick: () => { st.sector = s.sector_name; fillSelects(); go("overview"); } },
     h("span", {}, "Sector"), h("b", {}, s.sector_name), h("span", {}, `${num(s.company_count)} companies`))));
-  Charts.doughnut("cSec", market.sectors.map(s => s.sector_name), market.sectors.map(s => s.company_count));
+  Charts.doughnut("cSec", market.sectors.map(s => s.sector_name), market.sectors.map(s => s.company_count), { title: "Companies", value: num(market.companies.length) });
   const grp: Record<string, number[]> = {};
   market.quotes.forEach(q => { if (q.current_price != null && q.sector_name) (grp[q.sector_name] ||= []).push(q.current_price); });
   const keys = Object.keys(grp);

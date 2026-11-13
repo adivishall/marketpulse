@@ -89,6 +89,15 @@ adapter. **Needs backend** = live mode needs the endpoint from `FRONTEND_BACKEND
   code `FINCLUB26`, upcoming).
 - Excluded from production (live) builds.
 
+## Visual design
+- Light trading-dashboard look: soft gray canvas with blue/green washes, white 24px-radius cards, pill tabs and buttons,
+  a black icon rail with a blue active state (a floating bottom bar on phones), large bold figures, and the
+  Plus Jakarta Sans typeface (bundled via npm, so no web-font CDN).
+- Trading touches: scrolling ticker tape of latest prices, **change vs session open** chips on every quote, market
+  breadth bar, top gainer/loser, and a hero "total portfolio value" card.
+- Charts: pastel gradient and striped bars with cap lines, rounded doughnut segments with a centre total, a soft-filled
+  price line, and dark pill tooltips.
+
 ## Quality
 - Strict TypeScript, ESLint, 17 unit tests, production build.
 - Responsive and checked at 375 / 768 / 1024 / 1440 px with no horizontal page overflow. Wide tables scroll inside

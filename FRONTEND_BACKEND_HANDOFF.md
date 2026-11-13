@@ -146,6 +146,9 @@ ticket and alert form filters `GET /api/companies` + `GET /api/quotes` in the br
 
 - Auth: none (public market data), as in the original frontend.
 - `last_updated` drives "stale price" warnings. Please return it as UTC ISO.
+- `open_price` must be the **current session's open**. The ticker tape, market-watch "Change vs open" column, market
+  breadth and top gainer/loser cards are all computed in the browser as `(current_price − open_price) ÷ open_price`
+  and labelled "vs open". If `open_price` is null the UI shows "—".
 - The status page counts history rows with `GET /api/stock-prices?limit=100000` (original behaviour). A cheaper
   `GET /api/stock-prices/count → {"count": n}` would be welcome; tell me and I'll switch `historyRecordCount()`.
 - `day_high` / `day_low` may be `null`. The UI then says day-high/low alerts can't be evaluated. **Don't fabricate them.**

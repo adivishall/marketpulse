@@ -67,14 +67,18 @@ export function portfolioPanel(opts: PanelOptions) {
     const s = st.summary;
     if (!s) { kpis.replaceChildren(); return; }
     const items: Kpi[] = [
+      ["Total portfolio value", inr(s.total_value), "cash + holdings at latest prices"],
       ["Cash available", inr(s.cash_balance)],
       ["Holdings value", inr(s.market_value), `${s.holdings.length} stock${s.holdings.length === 1 ? "" : "s"}`],
-      ["Total value", inr(s.total_value), "cash + holdings"],
       ["Unrealized P/L", money(s.unrealized_pl), s.invested ? pct((s.unrealized_pl / s.invested) * 100) + " on cost" : "on shares still held", tone(s.unrealized_pl)],
       ["Realized P/L", money(s.realized_pl), "from FIFO-matched sells", tone(s.realized_pl)],
       ...(opts.extraKpis?.(s) ?? []),
     ];
-    mount(kpis, items.map(([l, v, sub, t]) => h("div", { class: "kpi" }, h("span", {}, l), h("b", { class: t || "" }, v), sub ? h("small", {}, sub) : null)));
+    const pl = s.unrealized_pl + s.realized_pl;
+    mount(kpis, items.map(([l, v, sub, t], i) => i === 0
+      ? h("div", { class: "kpi hero" }, h("span", {}, l), h("b", { class: "big" }, v),
+          h("div", { class: "kpirow" }, h("span", { class: "delta " + tone(pl) }, money(pl)), h("small", {}, "total P/L (realized + unrealized)")), sub ? h("small", {}, sub) : null)
+      : h("div", { class: "kpi" }, h("span", {}, l), h("b", { class: t || "" }, v), sub ? h("small", {}, sub) : null)));
   }
 
   function draw() {
