@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+backend-handoff/reference/dev.sqlite3*
+.DS_Store
+*.zip
