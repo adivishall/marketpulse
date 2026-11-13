@@ -4,10 +4,11 @@
 
 ## 1. Install
 
+From the folder you extracted (the one that contains this file):
+
 ```bash
-git clone https://github.com/adivishall/marketpulse.git
-cd marketpulse/frontend
-npm install
+cd frontend
+npm ci          # installs the exact versions in package-lock.json (use `npm install` if you change dependencies)
 ```
 
 ## 2. Run in demo (mock) mode: no backend needed

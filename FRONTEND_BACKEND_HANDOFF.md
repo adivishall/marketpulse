@@ -9,9 +9,79 @@ exactly one place, [`frontend/src/api/http.ts`](frontend/src/api/http.ts), and e
 > frontend sends and expects. Routes, field names and error codes can change: if you implement something
 > differently, update `src/api/http.ts` (URLs) and `src/types/models.ts` (shapes) and the UI keeps working.
 
-The frontend has also been tested end to end against an in-browser **mock adapter**
-(`frontend/src/api/mock/mockApi.ts`) that implements this same contract. It is a useful executable reference for the
-expected behaviour (FIFO, alert crossings, join rules, leaderboard). It is demo code, though, not a backend to deploy.
+## Mock mode is not a backend
+
+The frontend can run two ways, chosen by `VITE_API_MODE` in `frontend/.env.local` (or the `--mode` flag):
+
+| | Mock mode (`npm run dev:mock`) | Live mode (`npm run dev`, `npm run build`) |
+|---|---|---|
+| Adapter | `frontend/src/api/mock/mockApi.ts` | `frontend/src/api/http.ts` |
+| Data | Synthetic demo data stored in the browser's `localStorage` | Your backend at `VITE_API_BASE_URL` |
+| Network calls | **None**. Nothing is sent anywhere | All calls listed below |
+| UI marker | Orange **DEMO MODE** badge in the header | No badge |
+| In production builds | **Excluded** (tree-shaken out) | Included |
+
+Everything that "works" in mock mode (buying, FIFO, alerts triggering, notifications, competitions, leaderboards)
+is the mock adapter **imitating** this contract so the UI could be built and demonstrated. **None of it exists on a
+server.** Each item below is backend work. The mock is still a useful executable reference for expected behaviour
+(see `frontend/tests/mockApi.test.ts`), but don't deploy it or copy its in-memory storage.
+
+**To switch to your backend:** in `frontend/`, run `cp .env.example .env.local`, set `VITE_API_MODE=live`,
+`VITE_API_BASE_URL=http://<host>:<port>` and `VITE_AUTH_STRATEGY=bearer|cookie`, then `npm run dev`. No UI code changes.
+
+## Calculations the backend owns (authoritative)
+
+The frontend displays these values and never sends them back as facts:
+execution price · trade totals · cash balances · holdings and average cost · purchase lots · FIFO allocation of sells ·
+realized and unrealized P/L · return % · stale-price decisions · alert evaluation and triggering · notifications ·
+competition status, join eligibility, portfolio valuation and rankings.
+The only thing the browser calculates is the **order preview estimate**, and only when the preview endpoint (§6) is
+missing. It is labelled as an estimate.
+
+## Endpoint index (38 routes)
+
+| # | Method | Route | Auth | Status | § |
+|---|---|---|---|---|---|
+| 1 | POST | `/api/auth/login` | – | Proposed (adapt existing auth) | 1 |
+| 2 | POST | `/api/auth/register` | – | Proposed, optional | 1 |
+| 3 | POST | `/api/auth/logout` | 🔒 | Proposed | 1 |
+| 4 | GET | `/api/auth/me` | 🔒 | Proposed | 1 |
+| 5 | GET | `/api/companies` | – | **Existing** (original frontend) | 2 |
+| 6 | GET | `/api/quotes` | – | **Existing** | 2 |
+| 7 | GET | `/api/sectors` | – | **Existing** | 2 |
+| 8 | GET | `/api/company/<company_id>` | – | **Existing** | 2 |
+| 9 | GET | `/api/stock-prices?company_id=&limit=` | – | **Existing** | 2 |
+| 10 | GET | `/api/portfolio` | 🔒 | Proposed | 3 |
+| 11 | POST | `/api/portfolio/trades` | 🔒 | Proposed | 4 |
+| 12 | GET | `/api/portfolio/transactions` | 🔒 | Proposed | 4 |
+| 13 | GET | `/api/portfolio/lots` | 🔒 | Proposed | 5 |
+| 14 | GET | `/api/portfolio/lots/<lot_id>` | 🔒 | Proposed | 5 |
+| 15 | POST | `/api/portfolio/trades/preview` | 🔒 | Proposed, optional (browser fallback) | 6 |
+| 16 | GET | `/api/alerts` | 🔒 | Proposed | 7 |
+| 17 | POST | `/api/alerts` | 🔒 | Proposed | 7 |
+| 18 | PATCH | `/api/alerts/<id>` | 🔒 | Proposed | 7 |
+| 19 | POST | `/api/alerts/<id>/pause` | 🔒 | Proposed | 7 |
+| 20 | POST | `/api/alerts/<id>/resume` | 🔒 | Proposed | 7 |
+| 21 | POST | `/api/alerts/<id>/reactivate` | 🔒 | Proposed | 7 |
+| 22 | DELETE | `/api/alerts/<id>` | 🔒 | Proposed | 7 |
+| 23 | GET | `/api/notifications?limit=30` | 🔒 | Proposed | 8 |
+| 24 | POST | `/api/notifications/<id>/read` | 🔒 | Proposed | 8 |
+| 25 | POST | `/api/notifications/read-all` | 🔒 | Proposed | 8 |
+| 26 | GET | `/api/competitions` | 🔒 | Proposed | 9 |
+| 27 | POST | `/api/competitions` | 🔒 admin/creator | Proposed | 9 |
+| 28 | GET | `/api/competitions/<id>` | 🔒 | Proposed | 9 |
+| 29 | POST | `/api/competitions/<id>/join` | 🔒 | Proposed | 9 |
+| 30 | POST | `/api/competitions/join-by-code` | 🔒 | Proposed | 9 |
+| 31 | POST | `/api/competitions/<id>/invitation-code` | 🔒 creator/admin | Proposed | 9 |
+| 32 | GET | `/api/competitions/<id>/portfolio` | 🔒 participant | Proposed | 10 |
+| 33 | POST | `/api/competitions/<id>/trades` | 🔒 participant | Proposed | 10 |
+| 34 | POST | `/api/competitions/<id>/trades/preview` | 🔒 participant | Proposed, optional | 10 |
+| 35 | GET | `/api/competitions/<id>/transactions` | 🔒 participant | Proposed | 10 |
+| 36 | GET | `/api/competitions/<id>/lots` | 🔒 participant | Proposed | 10 |
+| 37 | GET | `/api/competitions/<id>/lots/<lot_id>` | 🔒 participant | Proposed | 10 |
+| 38 | GET | `/api/competitions/<id>/leaderboard` | 🔒 | Proposed | 11 |
+
+"Existing" means the **original MarketPulse frontend already called it**. Please confirm the shapes match §2.
 
 ---
 

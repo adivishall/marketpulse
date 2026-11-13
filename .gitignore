@@ -3,3 +3,4 @@
 node_modules/
 frontend/dist/
 .env.local
+MARKETPULSE_TEAMMATE_HANDOFF/
