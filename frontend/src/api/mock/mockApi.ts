@@ -1,5 +1,5 @@
 /**
- * MOCK ADAPTER: in-browser demonstration of every API in FRONTEND_BACKEND_HANDOFF.md.
+ * MOCK ADAPTER: in-browser demonstration of every API the backend serves.
  *
  * Purpose: let the frontend be developed, tested and demonstrated before the backend
  * exists. It keeps demo state in localStorage (key "mp_mock_state_v1") and simulates
@@ -13,6 +13,7 @@ import type {
   CompetitionDetail, CompetitionInput, CompetitionList, CompetitionPortfolio, CompetitionStatus, Holding, Leaderboard,
   LeaderboardEntry, LotDetail, LotStatus, LotsResponse, NotificationPreference, NotificationsResponse, Portfolio,
   PriceBar, PurchaseLot, Quote, ReferencePeriod, Role, Sector, Trade, TradePreview, TradeRequest, TradeResult, User,
+  WatchlistItem,
 } from "../../types/models";
 import { estimateTradePreview } from "../../lib/fifoPreview";
 import { pctOf, round2 } from "../../lib/money";
@@ -52,6 +53,8 @@ interface MockState {
   v: 1; seq: Record<string, number>; currentUserId: number | null; users: MUser[]; quotes: Record<number, MQuote>;
   accounts: MAccount[]; txs: MTx[]; lots: MLot[]; allocs: MAlloc[]; alerts: MAlert[]; triggers: MTrigger[];
   notifs: MNotif[]; comps: MComp[]; parts: MPart[];
+  /** added later; absent in demo data saved by older builds */
+  watch?: Array<{ user_id: number; company_id: number; added_at: number }>;
 }
 
 /** localStorage when available (browser), in-memory otherwise (unit tests). */
@@ -246,6 +249,7 @@ export class MockApi implements MarketPulseApi {
     }
 
     // alerts for demo, plus one real crossing so the notification centre isn't empty
+    this.s.watch = ["HDFCBANK", "ITC", "SUNPHARMA"].map((t, i) => ({ user_id: ids.demo, company_id: tk(t), added_at: now - (i + 1) * 3600000 }));
     this.s.currentUserId = ids.demo;
     const mk = (input: AlertInput) => this.createAlertSync(input, now - 2 * 60000);
     mk({ company_id: tk("TCS"), alert_type: "PRICE_ABOVE", target_value: 3600, description: "Book profit on the 12 Nov lot" });
@@ -678,6 +682,35 @@ export class MockApi implements MarketPulseApi {
     if (!c || !this.visible(c, me)) fail(404, "COMPETITION_NOT_FOUND", "Competition not found.");
     return c!;
   }
+  watchlist() {
+    return this.wait(() => {
+      const me = this.currentUser();
+      return (this.s.watch ?? []).filter(w => w.user_id === me.user_id).sort((a, b) => b.added_at - a.added_at).map(w => this.watchView(w));
+    });
+  }
+  addToWatchlist(companyId: number) {
+    return this.wait(() => {
+      const me = this.currentUser();
+      if (!COMPANIES.some(c => c.company_id === companyId)) fail(404, "COMPANY_NOT_FOUND", "Company not found");
+      const list = (this.s.watch ??= []);
+      let w = list.find(x => x.user_id === me.user_id && x.company_id === companyId);
+      if (!w) { w = { user_id: me.user_id, company_id: companyId, added_at: this.now() }; list.push(w); }
+      return this.watchView(w);
+    });
+  }
+  removeFromWatchlist(companyId: number) {
+    return this.wait(() => {
+      const me = this.currentUser(), list = this.s.watch ?? [];
+      const i = list.findIndex(x => x.user_id === me.user_id && x.company_id === companyId);
+      if (i < 0) fail(404, "NOT_IN_WATCHLIST", "This stock is not in your watchlist");
+      list.splice(i, 1);
+    });
+  }
+  private watchView(w: { company_id: number; added_at: number }): WatchlistItem {
+    const c = COMPANIES.find(x => x.company_id === w.company_id)!;
+    return { company_id: c.company_id, company_name: c.company_name, ticker: c.ticker, sector_name: c.sector_name, added_at: new Date(w.added_at).toISOString() };
+  }
+
   competitions() {
     return this.wait((): CompetitionList => {
       const me = this.currentUser();

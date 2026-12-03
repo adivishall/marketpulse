@@ -5,6 +5,10 @@ import { config } from "../config";
 import { $, h, mount } from "../lib/dom";
 import { dateTime, inr, num, pct, timeOnly, tone } from "../lib/format";
 import { market } from "../state/market";
+import { watchlist } from "../state/watchlist";
+import { session } from "../state/session";
+import { openLogin } from "../components/authUi";
+import { toast } from "../components/ui";
 import { go, register, route } from "../router";
 import * as Charts from "../components/charts";
 import type { Quote } from "../types/models";
@@ -14,7 +18,7 @@ type Row = Partial<Quote> & { company_id: number; company_name: string; ticker: 
 /** % change of the latest price versus the session open (null when either is missing). */
 export const changeVsOpen = (q?: Partial<Quote>): number | null =>
   q && q.current_price != null && q.open_price ? Math.round(((q.current_price - q.open_price) / q.open_price) * 10000) / 100 : null;
-const st = { sort: { k: "company_name" as keyof Row, d: 1 }, page: 1, per: 10, q: "", sector: "", sel: null as string | null };
+const st = { sort: { k: "company_name" as keyof Row, d: 1 }, page: 1, per: 10, q: "", sector: "", sel: null as string | null, watchOnly: false };
 
 export async function loadMarket() {
   const refresh = $<HTMLButtonElement>("#refresh"), conn = $("#conn");
@@ -95,19 +99,52 @@ function renderTape() {
 
 function renderTable() {
   const q = st.q.toLowerCase();
-  const r = rows().filter(x => (!q || x.company_name.toLowerCase().includes(q) || x.ticker.toLowerCase().includes(q)) && (!st.sector || x.sector_name === st.sector));
+  const r = rows().filter(x => (!q || x.company_name.toLowerCase().includes(q) || x.ticker.toLowerCase().includes(q)) && (!st.sector || x.sector_name === st.sector)
+    && (!st.watchOnly || watchlist.has(x.company_id)));
+  renderWatchControls();
   const { k, d } = st.sort;
   r.sort((a, b) => { const x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * d; });
   const pages = Math.max(1, Math.ceil(r.length / st.per));
   st.page = Math.min(st.page, pages);
   const tb = $("#tbl tbody");
-  if (!r.length) { mount(tb, h("tr", {}, h("td", { class: "empty", colspan: 9 }, market.errors.length ? "Data could not be loaded." : "No companies match your search."))); }
+  const none = market.errors.length ? "Data could not be loaded."
+    : st.watchOnly && !watchlist.ids.size ? "Your watchlist is empty. Tap the ☆ next to a company to add it." : "No companies match your search.";
+  if (!r.length) { mount(tb, h("tr", {}, h("td", { class: "empty", colspan: 10 }, none))); }
   else mount(tb, r.slice((st.page - 1) * st.per, st.page * st.per).map(x => h("tr", { tabindex: 0, onclick: () => openCompany(x.company_id), onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === "Enter") openCompany(x.company_id); } },
-    h("td", {}, h("b", {}, x.company_name)), h("td", { class: "tk" }, x.ticker), h("td", {}, h("span", { class: "sector" }, x.sector_name ?? "—")),
+    h("td", { class: "starcol" }, starButton(x.company_id, x.ticker)), h("td", {}, h("b", {}, x.company_name)), h("td", { class: "tk" }, x.ticker), h("td", {}, h("span", { class: "sector" }, x.sector_name ?? "—")),
     h("td", { class: "r price" }, inr(x.current_price)), h("td", { class: "r" }, changeChip(x.change_pct)), h("td", { class: "r" }, inr(x.day_high)), h("td", { class: "r" }, inr(x.day_low)),
     h("td", { class: "r" }, num(x.volume)), h("td", { class: "sub", title: dateTime(x.last_updated) }, timeOnly(x.last_updated) || "—"))));
   $("#pinfo").textContent = `Page ${st.page} of ${pages} · ${r.length} companies`;
   $<HTMLButtonElement>("#prev").disabled = st.page <= 1; $<HTMLButtonElement>("#next").disabled = st.page >= pages;
+}
+
+/** Adds or removes a stock, asking the user to sign in first when needed. */
+async function toggleWatch(id: number, ticker: string) {
+  if (!session.user) { openLogin("Sign in to keep a watchlist."); return; }
+  try {
+    const added = await watchlist.toggle(id);
+    toast(added ? `${ticker} added to your watchlist` : `${ticker} removed from your watchlist`, "ok");
+  } catch (e) { toast((e as Error).message, "err"); }
+}
+
+function starButton(id: number, ticker: string) {
+  const on = watchlist.has(id);
+  return h("button", { class: "star" + (on ? " on" : ""), type: "button", "aria-pressed": String(on),
+    "aria-label": `${on ? "Remove" : "Add"} ${ticker} ${on ? "from" : "to"} watchlist`, title: on ? "Remove from watchlist" : "Add to watchlist",
+    onclick: (e: Event) => { e.stopPropagation(); void toggleWatch(id, ticker); },
+    onkeydown: (e: Event) => e.stopPropagation() }, on ? "★" : "☆");
+}
+
+function renderWatchControls() {
+  const f = $<HTMLButtonElement>("#wlFilter");
+  f.setAttribute("aria-pressed", String(st.watchOnly));
+  f.classList.toggle("on", st.watchOnly);
+  f.textContent = `${st.watchOnly ? "★" : "☆"} Watchlist${session.user && watchlist.ids.size ? ` (${watchlist.ids.size})` : ""}`;
+  const d = $<HTMLButtonElement>("#dStar"), id = Number(st.sel), on = !!st.sel && watchlist.has(id);
+  d.hidden = !st.sel;
+  d.setAttribute("aria-pressed", String(on));
+  d.classList.toggle("on", on);
+  d.textContent = on ? "★ In your watchlist" : "☆ Add to watchlist";
 }
 
 function openCompany(id: number) { st.sel = String(id); fillSelects(); go("companies"); }
@@ -117,6 +154,7 @@ async function renderDetail() {
   if (!st.sel && market.companies[0]) st.sel = String(market.companies[0].company_id);
   if (!st.sel) { mount(g, h("p", { class: "empty" }, "Select a company to see its stored quote.")); return; }
   $<HTMLSelectElement>("#dSel").value = st.sel;
+  renderWatchControls();
   mount(g, h("div", { class: "sk" }));
   let c: Quote;
   try { c = await api.company(Number(st.sel)); } catch (e) { mount(g, h("p", { class: "empty" }, "Could not load company: " + (e as Error).message)); return; }
@@ -177,7 +215,16 @@ export function initOverview() {
   $("#secFilter").addEventListener("change", e => { st.sector = (e.target as HTMLSelectElement).value; st.page = 1; renderTable(); });
   $("#prev").addEventListener("click", () => { st.page--; renderTable(); });
   $("#next").addEventListener("click", () => { st.page++; renderTable(); });
-  $("#dSel").addEventListener("change", e => { st.sel = (e.target as HTMLSelectElement).value; void renderDetail(); });
+  $("#dSel").addEventListener("change", e => { st.sel = (e.target as HTMLSelectElement).value; renderWatchControls(); void renderDetail(); });
+  $("#wlFilter").addEventListener("click", () => {
+    if (!session.user) { openLogin("Sign in to see your watchlist."); return; }
+    st.watchOnly = !st.watchOnly; st.page = 1; renderTable();
+  });
+  $("#dStar").addEventListener("click", () => {
+    const c = market.companies.find(x => String(x.company_id) === st.sel);
+    if (c) void toggleWatch(c.company_id, c.ticker);
+  });
+  watchlist.onChange(() => { if (!session.user) st.watchOnly = false; renderTable(); });
   $("#tSel").addEventListener("change", e => { st.sel = (e.target as HTMLSelectElement).value; loadTrend(); });
   $("#tLim").addEventListener("change", loadTrend);
   $("#tOhlc").addEventListener("change", loadTrend);

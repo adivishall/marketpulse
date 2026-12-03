@@ -1,11 +1,12 @@
 import { mockApi } from "../api";
+import { featureOn } from "../config";
 import { $, h, mount } from "../lib/dom";
 import { session } from "../state/session";
 import { busy, emptyState, field, formError, openModal, showError, toast } from "./ui";
 
 export function renderUserBox() {
   const box = $("#userbox");
-  $("#bellwrap").hidden = !session.user;
+  $("#bellwrap").hidden = !session.user || !featureOn("notifications");
   if (!session.user) { mount(box, h("button", { class: "btn", onclick: () => openLogin() }, "Sign in")); return; }
   const u = session.user;
   mount(box, h("div", { class: "who" }, h("span", { class: "avatar", "aria-hidden": "true" }, u.username[0].toUpperCase()),

@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_STRATEGY?: string;
   readonly VITE_NOTIFICATION_POLL_MS?: string;
   readonly VITE_MAX_QUOTE_AGE_MINUTES?: string;
+  readonly VITE_DISABLED_FEATURES?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

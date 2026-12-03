@@ -3,7 +3,7 @@ import { estimateTradePreview } from "../lib/fifoPreview";
 import type {
   Alert, AlertInput, AlertsResponse, AuthSession, Company, CompetitionDetail, CompetitionInput, CompetitionList,
   CompetitionPortfolio, Leaderboard, LotDetail, LotsResponse, NotificationsResponse, Portfolio, PriceBar, Quote,
-  Sector, Trade, TradePreview, TradeRequest, TradeResult, User, ApiErrorBody,
+  Sector, Trade, TradePreview, TradeRequest, TradeResult, User, WatchlistItem, ApiErrorBody,
 } from "../types/models";
 import type { AccountRef, MarketPulseApi } from "./contract";
 import { ApiError, UNAUTHORIZED_EVENT } from "./errors";
@@ -19,7 +19,7 @@ const summaryPath = (a: AccountRef) => (a.kind === "personal" ? "/api/portfolio"
 
 /**
  * Live adapter: talks to the real backend. Routes and payloads are the ones proposed in
- * FRONTEND_BACKEND_HANDOFF.md; change them here only (UI code never builds URLs).
+ * backend/app.py and backend/mp/routes.py; change them here only (UI code never builds URLs).
  */
 export class HttpApi implements MarketPulseApi {
   readonly mode = "live" as const;
@@ -119,6 +119,10 @@ export class HttpApi implements MarketPulseApi {
   async markAllNotificationsRead() { await this.post("/api/notifications/read-all"); }
 
   // 9, 11. arena
+  watchlist() { return this.get<WatchlistItem[]>("/api/watchlist"); }
+  addToWatchlist(companyId: number) { return this.post<WatchlistItem>("/api/watchlist", { company_id: companyId }); }
+  async removeFromWatchlist(companyId: number) { await this.request<unknown>("DELETE", `/api/watchlist/${enc(companyId)}`); }
+
   competitions() { return this.get<CompetitionList>("/api/competitions"); }
   competition(id: number) { return this.get<CompetitionDetail>(`/api/competitions/${enc(id)}`); }
   createCompetition(input: CompetitionInput) { return this.post<CompetitionDetail>("/api/competitions", input); }

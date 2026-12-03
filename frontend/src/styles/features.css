@@ -320,3 +320,13 @@ ol.podium { list-style: none; padding: 0; display: flex; justify-content: center
   .pod.p1 .step { height: 90px } .pod.p2 .step { height: 66px } .pod.p3 .step { height: 46px }
 }
 .card > .tabs { width: fit-content; margin-bottom: 18px }
+
+/* ---------- watchlist ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.barctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.tbl th.starcol, .tbl td.starcol { width: 44px; padding-left: 10px; padding-right: 0 }
+.star { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: #b8bec9; font-size: 19px; line-height: 1; cursor: pointer }
+.star:hover { background: #fff4dc; color: #e8a317 }
+.star.on { color: #e8a317 }
+.star:focus-visible, .wlbtn:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px }
+.wlbtn.on { background: #fff4dc; color: #9a6700 }

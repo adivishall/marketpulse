@@ -1,3 +1,5 @@
+import { featureOn } from "./config";
+
 /** Hash routing: #overview, #portfolio, #portfolio/trades, #alerts, #arena, #arena/<id>, … */
 export type ViewName = "overview" | "companies" | "sectors" | "trends" | "status" | "portfolio" | "alerts" | "arena";
 export const TITLES: Record<ViewName, string> = {
@@ -43,5 +45,6 @@ export function go(path: string) {
 }
 export function handleHash() {
   const [v, sub] = location.hash.slice(1).split("/");
-  show((v in TITLES ? v : "overview") as ViewName, sub || undefined);
+  const off = (v === "alerts" || v === "arena") && !featureOn(v);
+  show((v in TITLES && !off ? v : "overview") as ViewName, off ? undefined : sub || undefined);
 }

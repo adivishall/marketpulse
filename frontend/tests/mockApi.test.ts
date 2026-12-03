@@ -97,3 +97,19 @@ describe("mock adapter: trading arena", () => {
     expect(lb.rows[0].rank).toBe(1);
   });
 });
+
+describe("mock adapter: watchlist", () => {
+  it("adds once, lists newest first and removes", async () => {
+    const start = (await api.watchlist()).map(w => w.ticker);
+    expect(start).toEqual(["HDFCBANK", "ITC", "SUNPHARMA"]);
+    await api.addToWatchlist(tcs);
+    await api.addToWatchlist(tcs); // adding twice is not an error and does not duplicate
+    const list = await api.watchlist();
+    expect(list[0].ticker).toBe("TCS");
+    expect(list.filter(w => w.company_id === tcs)).toHaveLength(1);
+    await api.removeFromWatchlist(tcs);
+    expect((await api.watchlist()).map(w => w.ticker)).toEqual(start);
+    await expect(api.removeFromWatchlist(tcs)).rejects.toMatchObject({ code: "NOT_IN_WATCHLIST" });
+    await expect(api.addToWatchlist(9999)).rejects.toMatchObject({ code: "COMPANY_NOT_FOUND" });
+  });
+});

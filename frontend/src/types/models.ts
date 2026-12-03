@@ -1,6 +1,6 @@
 /**
  * Data models exchanged with the backend. These are the shapes documented in
- * FRONTEND_BACKEND_HANDOFF.md. Money/prices are rupee numbers (2 dp), percentages
+ * backend/app.py and backend/mp/routes.py. Money/prices are rupee numbers (2 dp), percentages
  * are plain numbers (8.33 = 8.33%), timestamps are ISO-8601 strings in UTC ("…Z").
  */
 
@@ -30,6 +30,15 @@ export interface Company {
   ticker: string;
   sector_name: string | null;
   exchange: string | null;
+}
+
+/** A stock the user is watching (GET /api/watchlist). Prices come from the quotes list. */
+export interface WatchlistItem {
+  company_id: number;
+  company_name: string;
+  ticker: string;
+  sector_name: string | null;
+  added_at: ISODateTime;
 }
 
 /** Latest stored quote for a company (a "Stock" in the UI). */

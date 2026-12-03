@@ -1,7 +1,7 @@
 import type {
   Alert, AlertInput, AlertsResponse, AuthSession, Company, CompetitionDetail, CompetitionInput,
   CompetitionList, CompetitionPortfolio, Leaderboard, LotDetail, LotsResponse, NotificationsResponse, Portfolio,
-  PriceBar, Quote, Sector, Trade, TradePreview, TradeRequest, TradeResult, User,
+  PriceBar, Quote, Sector, Trade, TradePreview, TradeRequest, TradeResult, User, WatchlistItem,
 } from "../types/models";
 
 /** Which money account an operation targets. Personal and competition accounts never mix. */
@@ -12,7 +12,7 @@ export type PortfolioFor<A extends AccountRef> = A extends { kind: "competition"
 
 /**
  * Everything the UI needs from a backend. Two implementations exist:
- *  - HttpApi (api/http.ts): the real backend, routes in FRONTEND_BACKEND_HANDOFF.md
+ *  - HttpApi (api/http.ts): the real backend, routes in backend/app.py and backend/mp/routes.py
  *  - MockApi (api/mock/mockApi.ts): in-browser demo data, for development without a backend
  * UI code only ever talks to this interface (via `api` from api/index.ts).
  */
@@ -40,6 +40,11 @@ export interface MarketPulseApi {
   transactions(account: AccountRef): Promise<Trade[]>;
   lots(account: AccountRef): Promise<LotsResponse>;
   lot(account: AccountRef, lotId: number): Promise<LotDetail>;
+
+  // watchlist (existing watchlist table)
+  watchlist(): Promise<WatchlistItem[]>;
+  addToWatchlist(companyId: number): Promise<WatchlistItem>;
+  removeFromWatchlist(companyId: number): Promise<void>;
 
   // 7. smart alerts
   alerts(): Promise<AlertsResponse>;
